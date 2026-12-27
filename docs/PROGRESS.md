@@ -7,7 +7,7 @@ Zakres to projekt dwuosobowy: O1 — Marcin Fortuna; O2 — Karol Gacoń. Podzia
 | 1.1 | O1 — Marcin Fortuna | Wspólny kontrakt danych, generator, deterministyczny split i z-score train-only | Brak; kontrakt pierwszy | Ukończone; sign-off zaliczony |
 | 1.2 | O1 — Marcin Fortuna | Stabilna matematyka BCE/sigmoida, gradient i referencyjny krok sekwencyjny | 1.1 (kontrakt danych) | Ukończone; sign-off zaliczony |
 | 1.3 | O1 — Marcin Fortuna | Adapter OpenMP redukujący gradient lokalnie i wykonujący wspólną aktualizację | 1.2 (zamrożony krok) | Ukończone; sign-off zaliczony |
-| 1.4 | O1 — Marcin Fortuna | Wspólny przebieg treningu/ewaluacji, w tym CLI/JSON i artefakty JSON/CSV | 1.1–1.2; nie implementuje adapterów MPI/CUDA | Do zrobienia |
+| 1.4 | O1 — Marcin Fortuna | Wspólny przebieg treningu/ewaluacji, w tym CLI/JSON i artefakty JSON/CSV | 1.1–1.2; nie implementuje adapterów MPI/CUDA | Ukończone; sign-off zaliczony |
 | 2.1 | O2 — Karol Gacoń | Opcjonalny loader CSV do kontraktu danych | Kontrakt 1.1 | Do zrobienia |
 | 2.2 | O2 — Karol Gacoń | Adapter MPI: partycje danych, lokalny gradient, Allreduce i metryki | Kontrakt 1.1–1.2 | Do zrobienia |
 | 2.3 | O2 — Karol Gacoń | Adapter CUDA z batch transferem, wagami na GPU i synchronizacją | Kontrakt 1.1–1.2 | Do zrobienia |

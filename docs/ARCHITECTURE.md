@@ -39,7 +39,7 @@ Docelowe moduły (nazwy plików są roboczym kontraktem; można je doprecyzować
 2. **Rdzeń matematyczny** — stabilna sigmoida, stabilna binarna cross-entropy, predykcja, gradient uśredniony po batchu, bias i aktualizacja SGD. To jest mały interfejs wspólny dla referencji i backendów.
 3. **Adaptery obliczeniowe** — sekwencyjny, OpenMP, MPI i CUDA implementują ten sam krok batcha i zwracają porównywalny wynik. Nie aktualizują współdzielonych wag w trakcie sumowania przykładów.
 4. **Przebieg treningu** — tasowanie, wycinanie batchy, walidacja, próg jakości i opcjonalny early stopping. Wspólna semantyka jest taka sama dla każdego adaptera.
-5. **Konfiguracja i artefakty** — CLI lub pełny plik JSON, zapis modeli JSON, historii i pomiarów CSV.
+5. **Konfiguracja i artefakty** — CLI lub pełny plik JSON przez JsonCpp, zapis modeli JSON, historii i pomiarów CSV.
 6. **Eksperyment batch size** — uruchamia jawnie wskazane rozmiary batcha na tym samym podziale i seedzie; raportuje czas oraz jakość dla każdego wariantu.
 
 Zamrożony interfejs danych znajduje się w `include/logreg/data.hpp`, a implementacja w `src/data.cpp`. Projekt używa C++17 i CMake; testy uruchamiają się przez CTest. `Dataset` posiada wektor `double` row-major i oddzielny wektor etykiet `uint8_t`; każdy obiekt posiada własną pamięć. Funkcje zgłaszają `std::invalid_argument` dla nieprawidłowego wejścia, `std::length_error` dla przepełnienia rozmiaru i `std::out_of_range` dla nieprawidłowego dostępu przez `feature()`.
@@ -58,6 +58,10 @@ Generator używa osobnych silników `std::mt19937_64` dla cech, ukrytych wag i e
 Referencyjny interfejs modelu jest w `include/logreg/model.hpp`: `compute_batch_gradient` nie mutuje modelu, `apply_sgd` zmienia go raz po redukcji, a `predict_label` klasyfikuje prawdopodobieństwo równe 0.5 jako klasę 1. `tests/fixtures/sgd_reference.hpp` udostępnia ręcznie obliczony batch do sprawdzania backendów.
 
 Adapter OpenMP znajduje się w `include/logreg/openmp.hpp` i `src/OpenMP/openmp.cpp`. Każdy worker zapisuje do własnego `BatchGradient`; po regionie wartości są łączone w stałej kolejności identyfikatorów wątków i uśredniane przez globalny rozmiar batcha. Dopiero potem `train_batch_openmp` wykonuje wspólną aktualizację. Nie używa atomowych zapisów do wag. Walidacja indeksów/danych może zgłosić błąd przed regionem; niefinitywne cechy są oznaczane lokalnie i błąd zgłaszany po regionie, bez wyjątku wychodzącego z workera. Żądana liczba wątków jest dodatnia i ograniczana do liczby rekordów batcha.
+
+Sterownik znajduje się w `include/logreg/training.hpp`, `include/logreg/config.hpp`, `src/training.cpp` i `src/config.cpp`, a CLI w `src/main.cpp`. `run_training` dostaje tylko train i validation oraz wstrzyknięty `GradientComputer`; test nie jest dostępny dla wyboru checkpointu i early stoppingu. Konfiguracja obsługuje sequential/OpenMP; późniejsze backendy mogą implementować ten sam seam. JSON ma kompletne pola i odrzuca brakujące lub nieznane klucze. `--config FILE` nie pozwala na nadpisania; `--save-config FILE` zapisuje ustawienia z flag CLI i kończy.
+
+Historia CSV zawiera wiersz na epokę z train/validation loss, validation accuracy, najlepszą dotąd validation accuracy i informacją o osiągnięciu progu. Pomiary CSV mają osobny wiersz na epokę oraz parametry runu; `core_seconds` obejmuje wywołania liczące/redukujące gradient, a `full_epoch_seconds` obejmuje tasowanie, te obliczenia, aktualizacje i walidację. Czas do jakości jest sumą pełnych czasów epok do pierwszego osiągnięcia progu. Nie obejmuje generowania/splittingu danych ani końcowego zapisu artefaktów; te fazy nie należą do czasu epoki.
 
 ### MPI
 
@@ -91,4 +95,4 @@ O1 przygotowuje mały wspólny nagłówek/interfejs dla danych i kroku modelu na
 
 ## Świadomie nieustalone szczegóły
 
-Nie wybrane przez wywiad i do ustalenia w implementacji: wersja C++/CUDA/MPI dostępna na maszynie pomiarowej, system budowania, dokładna składnia flag CLI, nazwa i schemat kolumn CSV, tolerancje numeryczne oraz konkretne wartości progów/konfiguracji pomiarowych. Ustalenia trzeba zapisać przed użyciem w eksperymentach, bez zmieniania semantyki powyżej.
+Nie wybrane przez wywiad i do ustalenia w implementacji: wersja CUDA/MPI dostępna na maszynie pomiarowej, nazwa i schemat kolumn wejściowego CSV, tolerancje numeryczne oraz konkretne wartości progów/konfiguracji pomiarowych. Ustalenia trzeba zapisać przed użyciem w eksperymentach, bez zmieniania semantyki powyżej.
