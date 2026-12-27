@@ -42,6 +42,10 @@ Docelowe moduły (nazwy plików są roboczym kontraktem; można je doprecyzować
 5. **Konfiguracja i artefakty** — CLI lub pełny plik JSON, zapis modeli JSON, historii i pomiarów CSV.
 6. **Eksperyment batch size** — uruchamia jawnie wskazane rozmiary batcha na tym samym podziale i seedzie; raportuje czas oraz jakość dla każdego wariantu.
 
+Pierwszy zamrożony interfejs danych znajduje się w `include/logreg/data.hpp`, a implementacja w `src/data.cpp`. Projekt używa C++17 i CMake; test req1.1 uruchamia się przez CTest. `Dataset` posiada wektor `double` row-major i oddzielny wektor etykiet `uint8_t`; każdy obiekt posiada własną pamięć. Funkcje zgłaszają `std::invalid_argument` dla nieprawidłowego wejścia, `std::length_error` dla przepełnienia rozmiaru i `std::out_of_range` dla nieprawidłowego dostępu przez `feature()`.
+
+Generator używa osobnych silników `std::mt19937_64` dla cech, ukrytych wag i etykiet; ich seedy są wyprowadzane z głównego seedu przez mieszanie bitowe. Split wykonuje osobne tasowanie indeksów każdej klasy, przydziela rekordy według 70/15/15 z największą resztą i wymusza co najmniej jeden rekord każdej klasy w każdym splicie. Wymaga więc co najmniej 3 rekordów każdej klasy; przy małych klasach proporcje mogą odchylić się od docelowych z powodu wymogu obecności obu klas. Z-score używa populacyjnego odchylenia standardowego z train; zerowe odchylenie daje skalę 1.
+
 ### Kontrakt kroku gradientowego
 
 - Dla przykładów batcha `B`, logit `z = w·x + b`, prawdopodobieństwo `sigmoid(z)`.

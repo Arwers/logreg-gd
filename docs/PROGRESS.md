@@ -4,7 +4,7 @@ Zakres to projekt dwuosobowy: O1 — Marcin Fortuna; O2 — Karol Gacoń. Podzia
 
 | Wymóg | Odpowiedzialny | Zakres atomowy | Zależność | Status |
 |---|---|---|---|---|
-| 1.1 | O1 — Marcin Fortuna | Wspólny kontrakt danych, generator, deterministyczny split i z-score train-only | Brak; kontrakt pierwszy | Do zrobienia |
+| 1.1 | O1 — Marcin Fortuna | Wspólny kontrakt danych, generator, deterministyczny split i z-score train-only | Brak; kontrakt pierwszy | Ukończone; sign-off zaliczony |
 | 1.2 | O1 — Marcin Fortuna | Stabilna matematyka BCE/sigmoida, gradient i referencyjny krok sekwencyjny | 1.1 (kontrakt danych) | Do zrobienia |
 | 1.3 | O1 — Marcin Fortuna | Adapter OpenMP redukujący gradient lokalnie i wykonujący wspólną aktualizację | 1.2 (zamrożony krok) | Do zrobienia |
 | 1.4 | O1 — Marcin Fortuna | Wspólny przebieg treningu/ewaluacji, w tym CLI/JSON i artefakty JSON/CSV | 1.1–1.2; nie implementuje adapterów MPI/CUDA | Do zrobienia |
