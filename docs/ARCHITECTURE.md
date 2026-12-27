@@ -57,6 +57,8 @@ Generator używa osobnych silników `std::mt19937_64` dla cech, ukrytych wag i e
 
 Referencyjny interfejs modelu jest w `include/logreg/model.hpp`: `compute_batch_gradient` nie mutuje modelu, `apply_sgd` zmienia go raz po redukcji, a `predict_label` klasyfikuje prawdopodobieństwo równe 0.5 jako klasę 1. `tests/fixtures/sgd_reference.hpp` udostępnia ręcznie obliczony batch do sprawdzania backendów.
 
+Adapter OpenMP znajduje się w `include/logreg/openmp.hpp` i `src/OpenMP/openmp.cpp`. Każdy worker zapisuje do własnego `BatchGradient`; po regionie wartości są łączone w stałej kolejności identyfikatorów wątków i uśredniane przez globalny rozmiar batcha. Dopiero potem `train_batch_openmp` wykonuje wspólną aktualizację. Nie używa atomowych zapisów do wag. Walidacja indeksów/danych może zgłosić błąd przed regionem; niefinitywne cechy są oznaczane lokalnie i błąd zgłaszany po regionie, bez wyjątku wychodzącego z workera. Żądana liczba wątków jest dodatnia i ograniczana do liczby rekordów batcha.
+
 ### MPI
 
 Proces wejściowy wczytuje/przygotowuje dane i rozdziela rekordy między procesy. Globalna permutacja epoki wynika z tego samego seeda i jest znana procesom; każdy proces wybiera z lokalnej partycji przykłady należące do bieżącego globalnego batcha. Lokalne sumy gradientów są łączone przez `MPI_Allreduce`, a skala końcowa używa globalnej liczby przykładów batcha. Walidacyjne liczniki/straty są łączone przed obliczeniem metryk. Wynik na tej maszynie opisujemy jako lokalny MPI, nie skalowanie klastra.

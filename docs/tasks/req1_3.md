@@ -8,6 +8,14 @@ Równolegle obliczać lokalne sumy gradientu dla rozłącznych zakresów przykł
 
 Nie zmieniać semantyki kroku ani danych. Nie używać atomowych, niesynchronizowanych aktualizacji wag. Bez implementacji MPI/CUDA i bez zmiany przebiegu treningu.
 
+## Zamrożony interfejs
+
+- Nagłówek `include/logreg/openmp.hpp`, implementacja `src/OpenMP/openmp.cpp`.
+- `compute_batch_gradient_openmp(dataset, indices, model, num_threads)` zwraca gradient i stratę bez mutowania modelu.
+- `train_batch_openmp(model, dataset, indices, learning_rate, num_threads)` redukuje gradient, po czym wywołuje jedną wspólną aktualizację SGD.
+- `num_threads` musi być dodatnie; liczba użytych wątków jest ograniczana do liczby przykładów batcha.
+- Wymagany backend CMake to `OpenMP::OpenMP_CXX`; test OpenMP jest osobnym celem CTest.
+
 ## Kryteria akceptacji
 
 - Dla ustalonego batcha gradient i nowy model zgadzają się z referencją sekwencyjną w jawnej tolerancji.
@@ -16,7 +24,7 @@ Nie zmieniać semantyki kroku ani danych. Nie używać atomowych, niesynchronizo
 
 ## Sign-off — testy
 
-Dodać testy zgodności z referencją dla 1 i wielu wątków, batchy mniejszych/niepodzielnych przez liczbę wątków, biasu, gradientu zerowego i powtarzalnego uruchomienia. Dodać test regresyjny, który wykryje wielokrotną aktualizację wag w obrębie batcha.
+Testy zgodności z referencją dla 1 i wielu wątków, batchy mniejszych/niepodzielnych przez liczbę wątków, biasu, gradientu zerowego i powtarzalnego uruchomienia. Test regresyjny wykrywa wielokrotną aktualizację wag w obrębie batcha. Błędne wejście jest odrzucane przed wejściem do regionu lub po bezpiecznym zebraniu statusów wątków.
 
 ## Raport
 
