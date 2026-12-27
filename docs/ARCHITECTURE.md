@@ -1,0 +1,86 @@
+# Architektura projektu
+
+## Cel
+
+Zbudować porównywalną implementację binarnej regresji logistycznej mini-batch SGD: referencję sekwencyjną oraz warianty OpenMP, MPI i CUDA. Projekt bada koszt redukcji gradientu i czas dojścia do ustalonej validation accuracy. Temat naukowy o synchronizacji lub wpływie batch size pozostaje opcjonalny; dla zespołu dwuosobowego obowiązkowa jest analiza batch size.
+
+## Wywiad i decyzje
+
+Poniższe decyzje pochodzą z wywiadu z O1. Limit wywiadu wynosił 20 pytań.
+
+| # | Decyzja | Ustalenie |
+|---:|---|---|
+| 1 | Język i technologie | C++, OpenMP, MPI, CUDA; sekwencyjna referencja C++. |
+| 2 | Źródła danych | Generator obowiązkowy; wejście CSV opcjonalne. Warianty dostają te same przetworzone dane. |
+| 3 | Podział danych | 70/15/15 train/validation/test, stratyfikowany i deterministyczny. |
+| 4 | Skalowanie | Z-score; średnie i odchylenia dopasowane wyłącznie na train, potem zastosowane do validation/test. |
+| 5 | Tasowanie | Trening tasowany co epokę z seedem, więc kolejność jest odtwarzalna. |
+| 6 | Niepełny batch | Zachować mniejszy batch na końcu epoki. |
+| 7 | Próg jakości | Validation accuracy; loss również raportować. Test nie służy do strojenia ani do zatrzymania treningu. |
+| 8 | Zapis modelu | Zapisać model o najlepszej validation accuracy i model z ostatniej epoki. |
+| 9 | Early stopping | Opcjonalny przełącznik CLI; patience konfigurowalne. |
+| 10 | Dodatek dwuosobowy | Analiza wpływu rozmiaru batcha. |
+| 11 | Parametry generatora | Liczba próbek, liczba cech, seed. |
+| 12 | Generator etykiet | `y ~ Bernoulli(sigmoid(X·w_true))`, bez dodatkowego szumu. |
+| 13 | Bias | Tak; trenowany razem z wagami. |
+| 14 | Regularyzacja | Bez L2. |
+| 15 | MPI | Rozdzielone partycje danych; lokalne gradienty z globalnego batcha łączy Allreduce. |
+| 16 | CUDA | Przesyłać batch’e CPU→GPU; wagi pozostają na GPU. Transfer uwzględnić w pełnym czasie. |
+| 17 | Badanie batch size | Jawna lista rozmiarów batcha. |
+| 18 | Konfiguracja JSON | Osobny tryb wczytania pełnej konfiguracji; zapis i wczytanie konfiguracji to osobne operacje. Przy `--config` nie ma flag nadpisujących. |
+| 19 | Artefakty | Model JSON; historia i pomiary CSV. |
+| 20 | Sprzęt | MPI lokalnie i NVIDIA GPU na innym komputerze niż bieżący. Wyniki końcowe zostaną zebrane na tej samej maszynie pomiarowej. |
+
+## Podział modułów
+
+Docelowe moduły (nazwy plików są roboczym kontraktem; można je doprecyzować bez zmiany odpowiedzialności):
+
+1. **Dane i kontrakt modelu** — macierz cech w układzie row-major, etykiety binarne, podziały train/validation/test, skalowanie, generator i opcjonalny adapter CSV. Moduł dostarcza niezmienny zbiór do backendów.
+2. **Rdzeń matematyczny** — stabilna sigmoida, stabilna binarna cross-entropy, predykcja, gradient uśredniony po batchu, bias i aktualizacja SGD. To jest mały interfejs wspólny dla referencji i backendów.
+3. **Adaptery obliczeniowe** — sekwencyjny, OpenMP, MPI i CUDA implementują ten sam krok batcha i zwracają porównywalny wynik. Nie aktualizują współdzielonych wag w trakcie sumowania przykładów.
+4. **Przebieg treningu** — tasowanie, wycinanie batchy, walidacja, próg jakości i opcjonalny early stopping. Wspólna semantyka jest taka sama dla każdego adaptera.
+5. **Konfiguracja i artefakty** — CLI lub pełny plik JSON, zapis modeli JSON, historii i pomiarów CSV.
+6. **Eksperyment batch size** — uruchamia jawnie wskazane rozmiary batcha na tym samym podziale i seedzie; raportuje czas oraz jakość dla każdego wariantu.
+
+### Kontrakt kroku gradientowego
+
+- Dla przykładów batcha `B`, logit `z = w·x + b`, prawdopodobieństwo `sigmoid(z)`.
+- Strata BCE liczona stabilnie jako `max(z,0) - y*z + log1p(exp(-abs(z)))`.
+- Gradient wag i biasu to średnia po przykładach: `(sigmoid(z)-y) * x` oraz `(sigmoid(z)-y)`.
+- Dopiero po redukcji lokalnych gradientów następuje jedna aktualizacja wspólnych wag i biasu.
+- Nie stosujemy L2 ani innych optymalizatorów. Rozmiar niepełnego batcha jest mianownikiem dla jego własnej średniej.
+- Referencyjny typ akumulacji to `double`; backendy opisują odchylenia numeryczne wynikające z kolejności redukcji.
+
+### MPI
+
+Proces wejściowy wczytuje/przygotowuje dane i rozdziela rekordy między procesy. Globalna permutacja epoki wynika z tego samego seeda i jest znana procesom; każdy proces wybiera z lokalnej partycji przykłady należące do bieżącego globalnego batcha. Lokalne sumy gradientów są łączone przez `MPI_Allreduce`, a skala końcowa używa globalnej liczby przykładów batcha. Walidacyjne liczniki/straty są łączone przed obliczeniem metryk. Wynik na tej maszynie opisujemy jako lokalny MPI, nie skalowanie klastra.
+
+### CUDA
+
+Parametry modelu pozostają na urządzeniu. Wariant przesyła bieżący batch z CPU przed obliczeniem predykcji, gradientu i aktualizacji. Historia/metryki wracają w zakresie potrzebnym do kontroli treningu. Pomiar rdzenia pomija transfer batcha; pomiar pełny obejmuje go i synchronizację GPU.
+
+## Konfiguracja i artefakty
+
+- Tryb CLI przyjmuje parametry bezpośrednio; osobny tryb `--config path.json` wczytuje kompletną konfigurację bez nadpisań flagami parametrów.
+- Obsługiwane są osobne operacje zapisu i wczytania konfiguracji.
+- Konfiguracja obejmuje co najmniej źródło danych, seed, wymiary generatora, parametry SGD, rozmiary batcha, liczbę epok, próg validation accuracy, early stopping/patience oraz backend.
+- Analiza zespołowa przyjmuje listę rozmiarów batcha, np. jako lista CLI; konfiguracje eksperymentu mogą tę listę utrwalić w JSON.
+- Zapis: najlepszy i ostatni model jako JSON; historia treningu i surowe pomiary jako CSV. Wyniki zawierają seed, backend, ustawienia, rozmiar danych, czasy rdzenia i pełne, validation accuracy i loss.
+- CSV wejściowe powinno mapować się na wspólny kontrakt danych; konkretny schemat pliku i błędy walidacji wejścia doprecyzuje zadanie adaptera CSV.
+
+## Pomiar i weryfikacja
+
+- Wszystkie warianty dostają identyczny podział, kolejność batchy, etykiety i ustawienia.
+- Przed pomiarami porównać każdy backend z referencją, sprawdzić różnice gradientów i ustalić tolerancje.
+- Czas rdzenia i pełny czas mierzyć osobno, z rozgrzewką i co najmniej pięcioma pomiarami; raportować medianę i rozrzut.
+- Dla CPU/MPI zachować globalny rozmiar batcha i raportować przyspieszenie/efektywność. Lokalny MPI jest jawnie oznaczony.
+- Dla CUDA uwzględnić transfery i synchronizację w pełnym czasie; różnice jakości nie mogą być pominięte.
+- Test końcowy używany wyłącznie do końcowej oceny, po wyborze ustawień na validation.
+
+## Kontrakty implementacyjne wymagające zamrożenia
+
+O1 przygotowuje mały wspólny nagłówek/interfejs dla danych i kroku modelu na początku. Przed równoległą pracą O2 należy opublikować jego nazwy typów, kolejność danych, sygnaturę kroku gradientowego, typ numeryczny i format błędów w `docs/tasks/req1_1.md` oraz wspólnym nagłówku. O2 może implementować adaptery przeciw temu kontraktowi bez modyfikowania implementacji O1. Zmiany kontraktu po jego zamrożeniu wymagają wspólnej aktualizacji tasków i testów.
+
+## Świadomie nieustalone szczegóły
+
+Nie wybrane przez wywiad i do ustalenia w implementacji: wersja C++/CUDA/MPI dostępna na maszynie pomiarowej, system budowania, dokładna składnia flag CLI, nazwa i schemat kolumn CSV, tolerancje numeryczne oraz konkretne wartości progów/konfiguracji pomiarowych. Ustalenia trzeba zapisać przed użyciem w eksperymentach, bez zmieniania semantyki powyżej.
