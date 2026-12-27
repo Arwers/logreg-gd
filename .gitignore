@@ -4,3 +4,60 @@
 *.ptx
 *.cubin
 *.fatbin
+
+# C/C++ build products
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+
+# CMake generated files and common out-of-source build directories
+/build/
+/build-*/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+CMakeUserPresets.json
+
+# CUDA and GPU compiler/cache output
+*.nvlink
+*.nvlink.json
+*.nsight-cuprof-report
+*.nsys-rep
+*.qdrep
+*.ncu-rep
+cuda-gdb.*
+
+# Local test, coverage, and compiler cache output
+/coverage/
+/Testing/
+.ccache/
+.cache/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Crash dumps
+core
+core.*
