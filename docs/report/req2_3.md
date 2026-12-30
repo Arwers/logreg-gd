@@ -1,10 +1,7 @@
 # Req 2.3 — CUDA
 
-> Raport do uzupełnienia po implementacji.
+Własne kernele używają `double`. Pierwszy liczy logit, stabilną sigmoidę, błąd, stabilną BCE i poprawność predykcji. Drugi redukuje wkłady dla danej kolumny i fragmentu batcha drzewem w pamięci współdzielonej. Trzeci sumuje wyniki bloków w ustalonej kolejności, dzieli przez rzeczywisty rozmiar batcha i wylicza jeden nowy zestaw wag oraz biasu. Model i bufory są reużywane na GPU. Dwa bufory parametrów pozwalają zachować poprzedni model, gdy aktualizacja zawiera wartość niefinitywną.
 
-- Kernele i układ redukcji:
-- Transfery oraz synchronizacja:
-- Konfiguracja GPU / CUDA:
-- Testy sign-off:
-- Surowe pomiary / wykres:
-- Wnioski i ograniczenia:
+CPU pakuje bieżącą partię w globalnej kolejności SGD i kopiuje jej cechy oraz etykiety na GPU. Po kroku pobiera średnią stratę i status aktualizacji. Walidacja także działa partiami na urządzeniu, z odczytem dwóch sum na partię. Pełne parametry wracają przy zapisywaniu najlepszego i ostatniego checkpointu. Czas rdzenia mierzą zsynchronizowane zdarzenia CUDA od początku kernelu predykcji do końca redukcji i aktualizacji. Pełny czas epoki obejmuje pakowanie, transfery, oczekiwanie na GPU, walidację i odczyty checkpointów.
+
+Testy CTest oznaczone `requires_gpu` wykonano na NVIDIA GeForce RTX 4070 (12 282 MiB, SM 89), ze sterownikiem 621.47, CUDA Toolkit 12.8 (`nvcc` 12.8.93), MSVC 19.41 i Windows. Sprawdzono bloki 32, 128 i 256, różne liczby cech, partie przed granicą bloku, na granicy i za nią, redukcję większą niż limit kafli, niepełną partię, bias oraz logity o module powyżej 1000. Porównanie gradientu, strat, metryk i modeli z CPU przeszło przy tolerancji `1e-11 + 1e-12 × |wartość referencyjna|`. Drobne różnice wynikają z kolejności sumowania i operacji zmiennoprzecinkowych GPU. Test porównuje także czas zsynchronizowanych kerneli z pełnym czasem zawierającym transfery. Dane pomiarowe znajdują się w [req 2.4](req2_4.md).

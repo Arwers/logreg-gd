@@ -14,7 +14,8 @@ namespace logreg {
 enum class Backend {
     Sequential,
     OpenMP,
-    Mpi
+    Mpi,
+    Cuda
 };
 
 struct RunConfig {
@@ -34,6 +35,7 @@ struct RunConfig {
     std::string history_csv = "history.csv";
     std::string measurements_csv = "measurements.csv";
     std::string data_csv;
+    int cuda_block_size = 128;
 };
 
 struct EpochMetrics {
@@ -97,6 +99,7 @@ TrainingResult run_training(const Dataset& train,
                             const GradientComputer& compute_gradient);
 
 std::string backend_name(Backend backend);
+bool valid_cuda_block_size(int threads);
 void validate_config(const RunConfig& config);
 
 } // namespace logreg
