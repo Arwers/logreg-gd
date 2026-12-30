@@ -73,8 +73,8 @@ std::string backend_name(Backend backend) {
 }
 
 void validate_config(const RunConfig& config) {
-    if (config.n_samples == 0 || config.n_features == 0 || config.batch_size == 0 ||
-        config.epochs == 0) {
+    if ((config.data_csv.empty() && (config.n_samples == 0 || config.n_features == 0)) ||
+        config.batch_size == 0 || config.epochs == 0) {
         throw std::invalid_argument("sample, feature, batch, and epoch counts must be positive");
     }
     if (!std::isfinite(config.learning_rate) || config.learning_rate <= 0.0) {
