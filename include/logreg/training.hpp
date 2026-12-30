@@ -32,6 +32,7 @@ struct RunConfig {
     std::string last_model_json = "model_last.json";
     std::string history_csv = "history.csv";
     std::string measurements_csv = "measurements.csv";
+    std::string data_csv;
 };
 
 struct EpochMetrics {

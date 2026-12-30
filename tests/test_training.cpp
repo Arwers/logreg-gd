@@ -230,6 +230,8 @@ void artifacts_have_expected_csv_schema_and_model_outputs() {
     require(std::filesystem::exists(config.last_model_json), "last model JSON written");
     const auto best_model = logreg::read_model_json(config.best_model_json);
     require(best_model.weights.size() == train.n_features, "artifact model dimension");
+    history.close();
+    measurements.close();
     std::filesystem::remove_all(folder);
 }
 

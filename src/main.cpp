@@ -2,18 +2,27 @@
 #include "logreg/openmp.hpp"
 
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+int wmain(int argc, wchar_t* argv[]) {
+#else
 int main(int argc, char* argv[]) {
+#endif
     std::vector<std::string> arguments;
     for (int index = 1; index < argc; ++index) {
+#ifdef _WIN32
+        arguments.push_back(std::filesystem::path(argv[index]).u8string());
+#else
         arguments.emplace_back(argv[index]);
+#endif
     }
 
     try {
-        const auto options = logreg::parse_cli(arguments);
+        auto options = logreg::parse_cli(arguments);
         if (options.show_help) {
             std::cout << logreg::cli_help();
             return 0;
@@ -24,9 +33,7 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
-        const auto dataset = logreg::generate_dataset(
-            options.config.n_samples, options.config.n_features, options.config.seed);
-        const auto splits = logreg::prepare_splits(dataset, options.config.seed);
+        const auto splits = logreg::load_run_splits(options.config);
 
         logreg::GradientComputer gradient_computer;
         if (options.config.backend == logreg::Backend::Sequential) {

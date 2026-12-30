@@ -1,4 +1,5 @@
 #include "logreg/config.hpp"
+#include "logreg/csv.hpp"
 
 #include <json/json.h>
 
@@ -18,14 +19,14 @@ namespace logreg {
 namespace {
 
 void ensure_parent_directory(const std::string& path) {
-    const auto parent = std::filesystem::path(path).parent_path();
+    const auto parent = std::filesystem::u8path(path).parent_path();
     if (!parent.empty()) {
         std::filesystem::create_directories(parent);
     }
 }
 
 Json::Value parse_json_file(const std::string& path) {
-    std::ifstream input(path);
+    std::ifstream input(std::filesystem::u8path(path));
     if (!input) {
         throw std::runtime_error("cannot open JSON file: " + path);
     }
@@ -41,7 +42,7 @@ Json::Value parse_json_file(const std::string& path) {
 
 void write_json_file(const std::string& path, const Json::Value& root) {
     ensure_parent_directory(path);
-    std::ofstream output(path);
+    std::ofstream output(std::filesystem::u8path(path));
     if (!output) {
         throw std::runtime_error("cannot write JSON file: " + path);
     }
@@ -103,11 +104,14 @@ std::string read_string(const Json::Value& value, const std::string& name) {
 }
 
 RunConfig config_from_json(const Json::Value& root) {
-    require_exact_keys(root,
-                       {"seed", "n_samples", "n_features", "learning_rate", "batch_size",
-                        "epochs", "validation_accuracy_threshold", "early_stopping", "backend",
-                        "num_threads", "artifacts"},
-                       "config");
+    require_object(root, "config");
+    std::set<std::string> keys{"seed", "n_samples", "n_features", "learning_rate", "batch_size",
+                               "epochs", "validation_accuracy_threshold", "early_stopping",
+                               "backend", "num_threads", "artifacts"};
+    if (root.isMember("data_csv")) {
+        keys.insert("data_csv");
+    }
+    require_exact_keys(root, keys, "config");
     const auto& early = root["early_stopping"];
     require_exact_keys(early, {"enabled", "patience"}, "early_stopping");
     const auto& artifacts = root["artifacts"];
@@ -116,6 +120,9 @@ RunConfig config_from_json(const Json::Value& root) {
                        "artifacts");
 
     RunConfig config;
+    if (root.isMember("data_csv")) {
+        config.data_csv = read_string(root["data_csv"], "data_csv");
+    }
     config.seed = read_u64(root["seed"], "seed");
     config.n_samples = read_size(root["n_samples"], "n_samples");
     config.n_features = read_size(root["n_features"], "n_features");
@@ -154,6 +161,7 @@ RunConfig config_from_json(const Json::Value& root) {
 Json::Value config_to_json(const RunConfig& config) {
     validate_config(config);
     Json::Value root(Json::objectValue);
+    root["data_csv"] = config.data_csv;
     root["seed"] = Json::UInt64(config.seed);
     root["n_samples"] = Json::UInt64(config.n_samples);
     root["n_features"] = Json::UInt64(config.n_features);
@@ -214,6 +222,16 @@ RunConfig read_config_json(const std::string& path) {
     return config_from_json(parse_json_file(path));
 }
 
+PreparedSplits load_run_splits(RunConfig& config) {
+    const auto data = config.data_csv.empty()
+        ? generate_dataset(config.n_samples, config.n_features, config.seed)
+        : load_csv_dataset(config.data_csv);
+    auto splits = prepare_splits(data, config.seed);
+    config.n_samples = data.n_samples;
+    config.n_features = data.n_features;
+    return splits;
+}
+
 void write_config_json(const std::string& path, const RunConfig& config) {
     write_json_file(path, config_to_json(config));
 }
@@ -259,7 +277,7 @@ void write_run_artifacts(const RunConfig& config, const TrainingResult& result) 
     write_model_json(config.last_model_json, result.last_model);
 
     ensure_parent_directory(config.history_csv);
-    std::ofstream history(config.history_csv);
+    std::ofstream history(std::filesystem::u8path(config.history_csv));
     if (!history) {
         throw std::runtime_error("cannot write history CSV: " + config.history_csv);
     }
@@ -277,7 +295,7 @@ void write_run_artifacts(const RunConfig& config, const TrainingResult& result) 
     }
 
     ensure_parent_directory(config.measurements_csv);
-    std::ofstream measurements(config.measurements_csv);
+    std::ofstream measurements(std::filesystem::u8path(config.measurements_csv));
     if (!measurements) {
         throw std::runtime_error("cannot write measurements CSV: " + config.measurements_csv);
     }
@@ -335,6 +353,11 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
             options.config.n_samples = parse_size(require_value(args, index), flag);
         } else if (flag == "--n-features") {
             options.config.n_features = parse_size(require_value(args, index), flag);
+        } else if (flag == "--data-csv") {
+            options.config.data_csv = require_value(args, index);
+            if (options.config.data_csv.empty()) {
+                throw std::invalid_argument("--data-csv requires a non-empty path");
+            }
         } else if (flag == "--learning-rate") {
             options.config.learning_rate = parse_double(require_value(args, index), flag);
         } else if (flag == "--batch-size") {
@@ -386,6 +409,7 @@ std::string cli_help() {
            "       logreg_train --save-config FILE [options]\n\n"
            "Options:\n"
            "  --seed N --n-samples N --n-features N\n"
+           "  --data-csv FILE\n"
            "  --learning-rate X --batch-size N --epochs N\n"
            "  --backend sequential|openmp --threads N\n"
            "  --validation-accuracy-threshold X\n"

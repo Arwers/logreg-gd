@@ -15,6 +15,7 @@ struct CliOptions {
 };
 
 RunConfig read_config_json(const std::string& path);
+PreparedSplits load_run_splits(RunConfig& config);
 void write_config_json(const std::string& path, const RunConfig& config);
 void write_model_json(const std::string& path, const Model& model);
 Model read_model_json(const std::string& path);

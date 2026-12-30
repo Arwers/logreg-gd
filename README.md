@@ -26,3 +26,9 @@ build/logreg_train --backend openmp --threads 4 --n-samples 10000 \
 ```
 
 Save a full configuration for later runs with `--save-config FILE [options]`, then run it with `--config FILE`. A config-file run does not accept CLI overrides.
+
+Use `--data-csv FILE` (JSON field `data_csv`) to train on CSV data. The header is
+`x1,x2,...,xN,label`. Feature values must be finite decimal numbers written with
+a decimal point, and labels must be `0` or `1`. Each class needs at least three
+records for the stratified train/validation/test split. CSV dimensions come from
+the file. The generator is used by default.
