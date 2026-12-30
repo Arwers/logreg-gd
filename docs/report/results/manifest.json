@@ -1,0 +1,1342 @@
+{
+  "environment": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "logical_cpus": 12,
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "gpus": [
+      "NVIDIA GeForce RTX 4070, 621.47, 12282 MiB"
+    ],
+    "build_info": "AMD Ryzen 5 7600, 6 physical cores, 12 logical CPUs; Windows 11 Education build 26300.10248; MSVC 19.41.34123 Release; Microsoft MPI 10.1.1 on one node; CUDA 12.8 with nvcc 12.8.93, SM 89; JsonCpp 1.9.6; OpenMP 2.0 runtime",
+    "OMP_DYNAMIC": "FALSE"
+  },
+  "sweeps": {
+    "batch_sequential_s17_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "sequential",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_sequential_s17_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_openmp_s17_n16384_t4_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_openmp_s17_n16384_t4_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 4,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_mpi_s17_n16384_t1_p4_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_mpi_s17_n16384_t1_p4_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_cuda_s17_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_cuda_s17_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s17_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s17_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s17_n16384_t1_p1_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s17_n16384_t1_p1_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s17_n16384_t2_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s17_n16384_t2_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 2,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s17_n16384_t1_p2_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s17_n16384_t1_p2_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s17_n16384_t4_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s17_n16384_t4_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 4,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s17_n16384_t1_p4_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s17_n16384_t1_p4_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s17_n16384_t6_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s17_n16384_t6_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 6,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s17_n16384_t1_p6_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s17_n16384_t1_p6_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n4096_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n4096_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n4096_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n4096_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n4096_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n4096_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n16384_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n16384_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n16384_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n16384_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n65536_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n65536_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n65536_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n65536_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s17_n65536_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s17_n65536_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 17,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_sequential_s29_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "sequential",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_sequential_s29_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_openmp_s29_n16384_t4_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_openmp_s29_n16384_t4_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 4,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_mpi_s29_n16384_t1_p4_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_mpi_s29_n16384_t1_p4_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "batch_cuda_s29_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          32,
+          128,
+          512
+        ],
+        "output_dir": "R:\\build-experiment-complete\\batch_cuda_s29_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s29_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s29_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s29_n16384_t1_p1_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s29_n16384_t1_p1_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s29_n16384_t2_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s29_n16384_t2_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 2,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s29_n16384_t1_p2_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s29_n16384_t1_p2_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s29_n16384_t4_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s29_n16384_t4_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 4,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s29_n16384_t1_p4_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s29_n16384_t1_p4_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_openmp_s29_n16384_t6_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "openmp",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_openmp_s29_n16384_t6_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 6,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "scaling_mpi_s29_n16384_t1_p6_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "mpi",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\scaling_mpi_s29_n16384_t1_p6_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n4096_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n4096_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n4096_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n4096_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n4096_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n4096_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 4096,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n16384_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n16384_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n16384_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n16384_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n16384_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n16384_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 16384,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n65536_t1_p0_b64": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 64,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n65536_t1_p0_b64",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n65536_t1_p0_b128": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 128,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n65536_t1_p0_b128",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    },
+    "gpu_cuda_s29_n65536_t1_p0_b256": {
+      "artifacts": {
+        "best_model_json": "model_best.json",
+        "history_csv": "history.csv",
+        "last_model_json": "model_last.json",
+        "measurements_csv": "measurements.csv"
+      },
+      "backend": "cuda",
+      "batch_size": 32,
+      "cuda_block_size": 256,
+      "data_csv": "",
+      "early_stopping": {
+        "enabled": false,
+        "patience": 5
+      },
+      "epochs": 8,
+      "experiment": {
+        "batch_sizes": [
+          128
+        ],
+        "output_dir": "R:\\build-experiment-complete\\gpu_cuda_s29_n65536_t1_p0_b256",
+        "repeats": 5,
+        "warmups": 1
+      },
+      "learning_rate": 0.1,
+      "n_features": 32,
+      "n_samples": 65536,
+      "num_threads": 1,
+      "seed": 29,
+      "validation_accuracy_threshold": 0.85
+    }
+  },
+  "end_to_end": {
+    "warmups": 1,
+    "repeats": 5,
+    "artifacts": [
+      "best.json",
+      "last.json",
+      "history.csv",
+      "measurements.csv"
+    ]
+  }
+}

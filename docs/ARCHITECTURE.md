@@ -59,9 +59,9 @@ Referencyjny interfejs modelu jest w `include/logreg/model.hpp`: `compute_batch_
 
 Adapter OpenMP znajduje się w `include/logreg/openmp.hpp` i `src/OpenMP/openmp.cpp`. Każdy worker zapisuje do własnego `BatchGradient`; po regionie wartości są łączone w stałej kolejności identyfikatorów wątków i uśredniane przez globalny rozmiar batcha. Dopiero potem `train_batch_openmp` wykonuje wspólną aktualizację. Nie używa atomowych zapisów do wag. Walidacja indeksów/danych może zgłosić błąd przed regionem; niefinitywne cechy są oznaczane lokalnie i błąd zgłaszany po regionie, bez wyjątku wychodzącego z workera. Żądana liczba wątków jest dodatnia i ograniczana do liczby rekordów batcha.
 
-Sterownik znajduje się w `include/logreg/training.hpp`, `include/logreg/config.hpp`, `src/training.cpp` i `src/config.cpp`, a CLI w `src/main.cpp`. `run_training` dostaje tylko train i validation oraz wstrzyknięty `GradientComputer`; test nie jest dostępny dla wyboru checkpointu i early stoppingu. Konfiguracja obsługuje sequential/OpenMP; późniejsze backendy mogą implementować ten sam seam. JSON ma kompletne pola i odrzuca brakujące lub nieznane klucze. `--config FILE` nie pozwala na nadpisania; `--save-config FILE` zapisuje ustawienia z flag CLI i kończy.
+Sterownik znajduje się w `include/logreg/training.hpp`, `include/logreg/config.hpp`, `src/training.cpp` i `src/config.cpp`, a CLI w `src/main.cpp`. Sequential i OpenMP wstrzykują `GradientComputer`. MPI i CUDA przekazują krok aktualizacji, walidację i odczyt modelu przez `TrainingSteps`. Wszystkie backendy korzystają z tej samej pętli epok, tasowania, wyboru checkpointu i early stoppingu. Trening przyjmuje wyłącznie train i validation. JSON odrzuca nieznane klucze i brak pól obowiązkowych, a nowe opcjonalne pola zachowują zgodność z konfiguracją 1.4. Tryb `--config FILE` nie pozwala na nadpisania. `--save-config FILE` zapisuje ustawienia z flag CLI i kończy.
 
-Historia CSV zawiera wiersz na epokę z train/validation loss, validation accuracy, najlepszą dotąd validation accuracy i informacją o osiągnięciu progu. Pomiary CSV mają osobny wiersz na epokę oraz parametry runu; `core_seconds` obejmuje wywołania liczące/redukujące gradient, a `full_epoch_seconds` obejmuje tasowanie, te obliczenia, aktualizacje i walidację. Czas do jakości jest sumą pełnych czasów epok do pierwszego osiągnięcia progu. Nie obejmuje generowania/splittingu danych ani końcowego zapisu artefaktów; te fazy nie należą do czasu epoki.
+Historia CSV zawiera wiersz na epokę z train/validation loss, validation accuracy, najlepszą dotąd validation accuracy i informacją o osiągnięciu progu. Pomiary CSV mają osobny wiersz na epokę oraz parametry runu. `core_seconds` mierzy obliczenie i redukcję gradientu na CPU lub zsynchronizowane kernele predykcji, gradientu i aktualizacji na CUDA. `full_epoch_seconds` obejmuje tasowanie, obliczenia, istotną komunikację i transfery, aktualizacje, walidację i odczyt checkpointów. Czas do jakości jest sumą pełnych czasów epok do pierwszego osiągnięcia progu. Generowanie, split i zapis artefaktów są częścią osobnego pomiaru czasu procesu.
 
 ### MPI
 
@@ -78,7 +78,7 @@ Parametry modelu pozostają na urządzeniu. Wariant przesyła bieżący batch z 
 - Konfiguracja obejmuje co najmniej źródło danych, seed, wymiary generatora, parametry SGD, rozmiary batcha, liczbę epok, próg validation accuracy, early stopping/patience oraz backend.
 - Analiza zespołowa przyjmuje listę rozmiarów batcha, np. jako lista CLI; konfiguracje eksperymentu mogą tę listę utrwalić w JSON.
 - Zapis: najlepszy i ostatni model jako JSON; historia treningu i surowe pomiary jako CSV. Wyniki zawierają seed, backend, ustawienia, rozmiar danych, czasy rdzenia i pełne, validation accuracy i loss.
-- CSV wejściowe powinno mapować się na wspólny kontrakt danych; konkretny schemat pliku i błędy walidacji wejścia doprecyzuje zadanie adaptera CSV.
+- CSV wejściowe używa formatu `x1,x2,...,xN,label` i wspólnego typu `Dataset`. Schemat i walidację opisuje [req 2.1](tasks/req2_1.md).
 
 ## Pomiar i weryfikacja
 

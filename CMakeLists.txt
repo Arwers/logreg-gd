@@ -24,7 +24,7 @@ add_library(logreg_openmp src/OpenMP/openmp.cpp)
 target_link_libraries(logreg_openmp PUBLIC logreg_model OpenMP::OpenMP_CXX)
 target_include_directories(logreg_openmp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-add_library(logreg_training src/training.cpp src/config.cpp)
+add_library(logreg_training src/training.cpp src/config.cpp src/experiment.cpp)
 target_link_libraries(logreg_training PUBLIC logreg_model JsonCpp::JsonCpp)
 target_include_directories(logreg_training PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(logreg_train src/main.cpp)
@@ -77,6 +77,16 @@ if(BUILD_TESTING)
     target_link_libraries(test_csv PRIVATE logreg_training)
     add_test(NAME req2_1_csv_contract COMMAND test_csv "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/csv")
 
+    add_executable(test_experiment tests/test_experiment.cpp)
+    target_link_libraries(test_experiment PRIVATE logreg_training)
+    add_test(NAME req2_4_experiment_contract COMMAND test_experiment)
+    set(experiment_smoke "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_experiment.cmake")
+    foreach(backend IN ITEMS sequential openmp)
+        add_test(NAME req2_4_experiment_${backend} COMMAND ${CMAKE_COMMAND}
+                 -DBACKEND=${backend} -DTRAIN=$<TARGET_FILE:logreg_train> -P "${experiment_smoke}")
+        set_tests_properties(req2_4_experiment_${backend} PROPERTIES TIMEOUT 60)
+    endforeach()
+
     if(LOGREG_ENABLE_MPI)
         add_executable(test_mpi tests/test_mpi.cpp)
         target_link_libraries(test_mpi PRIVATE logreg_mpi)
@@ -87,6 +97,12 @@ if(BUILD_TESTING)
             set_tests_properties(req2_2_mpi_${ranks}_ranks PROPERTIES
                                  LABELS mpi PROCESSORS ${ranks} TIMEOUT 60)
         endforeach()
+        add_test(NAME req2_4_experiment_mpi COMMAND ${CMAKE_COMMAND}
+                 -DBACKEND=mpi -DTRAIN=$<TARGET_FILE:logreg_train>
+                 "-DMPIEXEC=${MPIEXEC_EXECUTABLE}" "-DRANK_FLAG=${MPIEXEC_NUMPROC_FLAG}"
+                 "-DMPI_PRE=${MPIEXEC_PREFLAGS}" "-DMPI_POST=${MPIEXEC_POSTFLAGS}"
+                 -P "${experiment_smoke}")
+        set_tests_properties(req2_4_experiment_mpi PROPERTIES LABELS mpi PROCESSORS 2 TIMEOUT 60)
     endif()
     if(LOGREG_ENABLE_CUDA)
         add_executable(test_cuda tests/test_cuda.cpp)
@@ -94,5 +110,10 @@ if(BUILD_TESTING)
         add_test(NAME req2_3_cuda_contract COMMAND test_cuda)
         set_tests_properties(req2_3_cuda_contract PROPERTIES
                              LABELS "cuda;requires_gpu" SKIP_RETURN_CODE 77 TIMEOUT 120)
+        add_test(NAME req2_4_experiment_cuda COMMAND ${CMAKE_COMMAND}
+                 -DBACKEND=cuda -DTRAIN=$<TARGET_FILE:logreg_train>
+                 -DGPU_PROBE=$<TARGET_FILE:test_cuda> -P "${experiment_smoke}")
+        set_tests_properties(req2_4_experiment_cuda PROPERTIES LABELS "cuda;requires_gpu"
+                             SKIP_REGULAR_EXPRESSION "CUDA GPU unavailable" TIMEOUT 120)
     endif()
 endif()
