@@ -1,4 +1,5 @@
 #include "logreg/config.hpp"
+#include "logreg/experiment.hpp"
 #include "logreg/openmp.hpp"
 
 #ifdef LOGREG_ENABLE_CUDA
@@ -9,11 +10,13 @@
 #include "logreg/mpi.hpp"
 #endif
 
+#include <chrono>
 #include <exception>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -36,8 +39,8 @@ void write_output(const logreg::RunConfig& config, const logreg::TrainingResult&
     }
 }
 
-logreg::TrainingResult train_cpu(const logreg::PreparedSplits& splits,
-                                 const logreg::RunConfig& config) {
+logreg::TrainingResult train_on_single_process(const logreg::PreparedSplits& splits,
+                                               const logreg::RunConfig& config) {
     if (config.backend == logreg::Backend::Cuda) {
 #ifdef LOGREG_ENABLE_CUDA
         return logreg::run_training_cuda(splits.train, splits.validation, config);
@@ -54,16 +57,48 @@ logreg::TrainingResult train_cpu(const logreg::PreparedSplits& splits,
         });
 }
 
+using RootAction = std::function<void(const std::function<void()>&)>;
+using Trainer = std::function<logreg::TrainingResult(const logreg::PreparedSplits&,
+                                                     const logreg::RunConfig&)>;
+
+void run_workload(logreg::RunConfig config, const RootAction& on_root, const Trainer& train,
+                  const std::function<double(double)>& synchronize_time = {}) {
+    logreg::PreparedSplits splits;
+    const bool experiment = !config.experiment.batch_sizes.empty();
+    double input_seconds = 0.0;
+    on_root([&] {
+        if (experiment) {
+            logreg::check_experiment_directory(config.experiment.output_dir);
+        }
+        const auto start = std::chrono::steady_clock::now();
+        splits = logreg::load_run_splits(config);
+        input_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    });
+    if (!experiment) {
+        const auto result = train(splits, config);
+        on_root([&] { write_output(config, result); });
+        return;
+    }
+    const auto runs = logreg::run_batch_experiment(config, [&](const auto& point) {
+        return train(splits, point);
+    }, synchronize_time);
+    on_root([&] {
+        logreg::write_experiment_artifacts(config, splits, runs, input_seconds);
+        std::cout << "Wrote " << runs.size() << " measured runs to " << config.experiment.output_dir
+                  << '\n';
+    });
+}
+
 int run_mpi(logreg::RunConfig config) {
 #ifdef LOGREG_ENABLE_MPI
     const logreg::MpiSession mpi;
     try {
-        logreg::PreparedSplits splits;
-        mpi.root_action([&] { splits = logreg::load_run_splits(config); });
         const bool root = mpi.rank() == 0;
-        const auto result = logreg::run_training_mpi(
-            root ? &splits.train : nullptr, root ? &splits.validation : nullptr, config, mpi);
-        mpi.root_action([&] { write_output(config, result); });
+        run_workload(std::move(config), [&](const auto& action) { mpi.root_action(action); },
+            [&](const auto& splits, const auto& point) {
+                return logreg::run_training_mpi(root ? &splits.train : nullptr,
+                    root ? &splits.validation : nullptr, point, mpi);
+            }, [&](double seconds) { return mpi.max_time(seconds); });
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "error (MPI rank " << mpi.rank() << "): " << error.what() << '\n';
@@ -107,8 +142,8 @@ int main(int argc, char* argv[]) {
             return run_mpi(options.config);
         }
 
-        const auto splits = logreg::load_run_splits(options.config);
-        write_output(options.config, train_cpu(splits, options.config));
+        run_workload(std::move(options.config), [](const auto& action) { action(); },
+                     train_on_single_process);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';

@@ -45,3 +45,21 @@ toolkit compatible with your host compiler and NVIDIA driver (CMake 3.18+).
 For example, set `-DCMAKE_CUDA_ARCHITECTURES=89` for RTX 4070 and run
 `build/logreg_train --backend cuda --cuda-block-size 128`. The block size must
 be a power of two between 32 and 1024. CTest labels the CUDA test `requires_gpu`.
+
+## Batch-size experiments
+
+```sh
+build/logreg_train --backend openmp --threads 4 --n-samples 16384 --n-features 32 \
+  --batch-sizes 32,128,512 --seed 17 --warmups 1 --repeats 5 --experiment-dir build/batch-study
+```
+
+Batch sizes must be unique positive integers. The experiment keeps the prepared
+splits and other training settings fixed, starts each run from the same
+initial weights, and records at least five repetitions per size after warm-up.
+Use `--save-config FILE` with the experiment options and `--config FILE` to
+replay them. The destination must be new or empty. It receives the full
+configuration, raw per-run and per-epoch CSVs, a median/IQR summary, and one
+test-set evaluation of the checkpoint selected on validation.
+
+The [experiment report](docs/report/req2_4.md) links the raw measurements,
+figures, and commands for reproducing the batch, CPU scaling, and GPU studies.

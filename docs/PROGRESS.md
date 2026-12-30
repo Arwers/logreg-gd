@@ -11,7 +11,7 @@ Zakres to projekt dwuosobowy: O1 — Marcin Fortuna; O2 — Karol Gacoń. Podzia
 | 2.1 | O2 — Karol Gacoń | Opcjonalny loader CSV do kontraktu danych | Kontrakt 1.1 | Ukończone; sign-off zaliczony |
 | 2.2 | O2 — Karol Gacoń | Adapter MPI: partycje danych, lokalny gradient, Allreduce i metryki | Kontrakt 1.1–1.2 | Ukończone; sign-off zaliczony na 1, 2 i 4 rankach |
 | 2.3 | O2 — Karol Gacoń | Adapter CUDA z batch transferem, wagami na GPU i synchronizacją | Kontrakt 1.1–1.2 | Ukończone; sign-off zaliczony na RTX 4070 |
-| 2.4 | O2 — Karol Gacoń | Eksperyment jawnej listy batch size oraz surowe porównanie czasu/jakości | Przebieg 1.4 i adaptery 1.3/2.2/2.3 | Do zrobienia |
+| 2.4 | O2 — Karol Gacoń | Eksperyment jawnej listy batch size oraz surowe porównanie czasu/jakości | Przebieg 1.4 i adaptery 1.3/2.2/2.3 | Ukończone; sign-off zaliczony, wyniki MPI i CUDA z jednej maszyny |
 
 ## Szczegóły wymagań
 

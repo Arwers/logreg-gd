@@ -8,6 +8,7 @@
 #include <limits>
 #include <numeric>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 
@@ -142,10 +143,13 @@ void test_training_and_config() {
 
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
     if (!logreg::cuda_device_available()) {
         std::cout << "A usable CUDA GPU is required\n";
         return 77;
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "--probe") {
+        return 0;
     }
     try {
         test_batch_sizes();

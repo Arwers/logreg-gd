@@ -18,6 +18,13 @@ enum class Backend {
     Cuda
 };
 
+struct ExperimentConfig {
+    std::vector<std::size_t> batch_sizes;
+    std::string output_dir = "batch_experiment";
+    std::size_t repeats = 5;
+    std::size_t warmups = 1;
+};
+
 struct RunConfig {
     std::uint64_t seed = 1;
     std::size_t n_samples = 1000;
@@ -36,6 +43,7 @@ struct RunConfig {
     std::string measurements_csv = "measurements.csv";
     std::string data_csv;
     int cuda_block_size = 128;
+    ExperimentConfig experiment;
 };
 
 struct EpochMetrics {

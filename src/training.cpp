@@ -7,6 +7,7 @@
 #include <limits>
 #include <numeric>
 #include <random>
+#include <set>
 #include <stdexcept>
 
 namespace logreg {
@@ -99,6 +100,16 @@ void validate_config(const RunConfig& config) {
     }
     if (!valid_cuda_block_size(config.cuda_block_size)) {
         throw std::invalid_argument("CUDA block size must be a power of two in [32, 1024]");
+    }
+    if (config.experiment.repeats < 5 || config.experiment.warmups < 1 ||
+        config.experiment.output_dir.empty()) {
+        throw std::invalid_argument("experiment requires at least five repeats, one warmup, and an output directory");
+    }
+    std::set<std::size_t> batch_sizes;
+    for (const auto size : config.experiment.batch_sizes) {
+        if (size == 0 || !batch_sizes.insert(size).second) {
+            throw std::invalid_argument("experiment batch sizes must be positive and unique");
+        }
     }
     if (config.best_model_json.empty() || config.last_model_json.empty() ||
         config.history_csv.empty() || config.measurements_csv.empty()) {

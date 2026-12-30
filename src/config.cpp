@@ -117,11 +117,10 @@ RunConfig config_from_json(const Json::Value& root) {
     std::set<std::string> keys{"seed", "n_samples", "n_features", "learning_rate", "batch_size",
                                "epochs", "validation_accuracy_threshold", "early_stopping",
                                "backend", "num_threads", "artifacts"};
-    if (root.isMember("data_csv")) {
-        keys.insert("data_csv");
-    }
-    if (root.isMember("cuda_block_size")) {
-        keys.insert("cuda_block_size");
+    for (const auto* key : {"data_csv", "cuda_block_size", "experiment"}) {
+        if (root.isMember(key)) {
+            keys.insert(key);
+        }
     }
     require_exact_keys(root, keys, "config");
     const auto& early = root["early_stopping"];
@@ -141,6 +140,20 @@ RunConfig config_from_json(const Json::Value& root) {
             throw std::invalid_argument("cuda_block_size must be at most 1024");
         }
         config.cuda_block_size = static_cast<int>(size);
+    }
+    if (root.isMember("experiment")) {
+        const auto& experiment = root["experiment"];
+        require_exact_keys(experiment, {"batch_sizes", "output_dir", "repeats", "warmups"},
+                           "experiment");
+        if (!experiment["batch_sizes"].isArray()) {
+            throw std::invalid_argument("experiment.batch_sizes must be an array");
+        }
+        for (const auto& size : experiment["batch_sizes"]) {
+            config.experiment.batch_sizes.push_back(read_size(size, "experiment.batch_sizes[]"));
+        }
+        config.experiment.output_dir = read_string(experiment["output_dir"], "experiment.output_dir");
+        config.experiment.repeats = read_size(experiment["repeats"], "experiment.repeats");
+        config.experiment.warmups = read_size(experiment["warmups"], "experiment.warmups");
     }
     config.seed = read_u64(root["seed"], "seed");
     config.n_samples = read_size(root["n_samples"], "n_samples");
@@ -175,6 +188,14 @@ Json::Value config_to_json(const RunConfig& config) {
     Json::Value root(Json::objectValue);
     root["data_csv"] = config.data_csv;
     root["cuda_block_size"] = config.cuda_block_size;
+    auto& experiment = root["experiment"];
+    experiment["batch_sizes"] = Json::Value(Json::arrayValue);
+    for (const auto size : config.experiment.batch_sizes) {
+        experiment["batch_sizes"].append(Json::UInt64(size));
+    }
+    experiment["output_dir"] = config.experiment.output_dir;
+    experiment["repeats"] = Json::UInt64(config.experiment.repeats);
+    experiment["warmups"] = Json::UInt64(config.experiment.warmups);
     root["seed"] = Json::UInt64(config.seed);
     root["n_samples"] = Json::UInt64(config.n_samples);
     root["n_features"] = Json::UInt64(config.n_features);
@@ -201,7 +222,7 @@ std::string require_value(const std::vector<std::string>& args, std::size_t& ind
 }
 
 std::uint64_t parse_u64(const std::string& value, const std::string& flag) {
-    if (value.empty() || value.front() == '-') {
+    if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos) {
         throw std::invalid_argument(flag + " must be a non-negative integer");
     }
     std::size_t consumed = 0;
@@ -218,6 +239,22 @@ std::size_t parse_size(const std::string& value, const std::string& flag) {
         throw std::invalid_argument(flag + " is too large for this platform");
     }
     return static_cast<std::size_t>(parsed);
+}
+
+std::vector<std::size_t> parse_batch_sizes(const std::string& value) {
+    std::vector<std::size_t> sizes;
+    for (std::size_t start = 0;;) {
+        const auto comma = value.find(',', start);
+        const auto item = value.substr(start, comma - start);
+        if (item.empty() || item.find_first_not_of("0123456789") != std::string::npos) {
+            throw std::invalid_argument("--batch-sizes requires comma-separated positive integers");
+        }
+        sizes.push_back(parse_size(item, "--batch-sizes"));
+        if (comma == std::string::npos) {
+            return sizes;
+        }
+        start = comma + 1;
+    }
 }
 
 double parse_double(const std::string& value, const std::string& flag) {
@@ -354,6 +391,7 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
         }
     }
 
+    bool experiment_requested = false;
     for (std::size_t index = 0; index < args.size(); ++index) {
         const std::string& flag = args[index];
         if (flag == "--save-config") {
@@ -377,6 +415,20 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
             options.config.learning_rate = parse_double(require_value(args, index), flag);
         } else if (flag == "--batch-size") {
             options.config.batch_size = parse_size(require_value(args, index), flag);
+        } else if (flag == "--batch-sizes") {
+            if (!options.config.experiment.batch_sizes.empty()) {
+                throw std::invalid_argument("--batch-sizes may be specified once");
+            }
+            options.config.experiment.batch_sizes = parse_batch_sizes(require_value(args, index));
+        } else if (flag == "--experiment-dir") {
+            experiment_requested = true;
+            options.config.experiment.output_dir = require_value(args, index);
+        } else if (flag == "--repeats") {
+            experiment_requested = true;
+            options.config.experiment.repeats = parse_size(require_value(args, index), flag);
+        } else if (flag == "--warmups") {
+            experiment_requested = true;
+            options.config.experiment.warmups = parse_size(require_value(args, index), flag);
         } else if (flag == "--epochs") {
             options.config.epochs = parse_size(require_value(args, index), flag);
         } else if (flag == "--validation-accuracy-threshold") {
@@ -413,6 +465,9 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
             throw std::invalid_argument("unknown CLI option: " + flag);
         }
     }
+    if (experiment_requested && options.config.experiment.batch_sizes.empty()) {
+        throw std::invalid_argument("experiment options require --batch-sizes");
+    }
     validate_config(options.config);
     return options;
 }
@@ -425,6 +480,7 @@ std::string cli_help() {
            "  --seed N --n-samples N --n-features N\n"
            "  --data-csv FILE\n"
            "  --learning-rate X --batch-size N --epochs N\n"
+           "  --batch-sizes N,N --experiment-dir DIR --repeats N --warmups N\n"
            "  --backend sequential|openmp|mpi|cuda --threads N --cuda-block-size N\n"
            "  --validation-accuracy-threshold X\n"
            "  --early-stopping|--no-early-stopping --patience N\n"
