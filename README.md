@@ -39,3 +39,9 @@ time. Install an MPI runtime and C/C++ development headers (for example
 SDK on Windows). Run `mpiexec -n 4 build/logreg_train --backend mpi`. Rank zero
 loads the data and writes the artifacts. The measurement CSV uses `mpi-local`
 when all ranks report the same host name.
+
+Enable the optional CUDA backend with `-DLOGREG_ENABLE_CUDA=ON` and a CUDA
+toolkit compatible with your host compiler and NVIDIA driver (CMake 3.18+).
+For example, set `-DCMAKE_CUDA_ARCHITECTURES=89` for RTX 4070 and run
+`build/logreg_train --backend cuda --cuda-block-size 128`. The block size must
+be a power of two between 32 and 1024. CTest labels the CUDA test `requires_gpu`.

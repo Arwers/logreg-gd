@@ -1,6 +1,10 @@
 #include "logreg/config.hpp"
 #include "logreg/openmp.hpp"
 
+#ifdef LOGREG_ENABLE_CUDA
+#include "logreg/cuda.hpp"
+#endif
+
 #ifdef LOGREG_ENABLE_MPI
 #include "logreg/mpi.hpp"
 #endif
@@ -34,6 +38,13 @@ void write_output(const logreg::RunConfig& config, const logreg::TrainingResult&
 
 logreg::TrainingResult train_cpu(const logreg::PreparedSplits& splits,
                                  const logreg::RunConfig& config) {
+    if (config.backend == logreg::Backend::Cuda) {
+#ifdef LOGREG_ENABLE_CUDA
+        return logreg::run_training_cuda(splits.train, splits.validation, config);
+#else
+        throw std::runtime_error("CUDA backend unavailable; rebuild with -DLOGREG_ENABLE_CUDA=ON");
+#endif
+    }
     return logreg::run_training(splits.train, splits.validation, config,
         [&](const auto& data, const auto& indices, const auto& model) {
             if (config.backend == logreg::Backend::Sequential) {

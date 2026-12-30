@@ -104,12 +104,12 @@ std::string read_string(const Json::Value& value, const std::string& name) {
 }
 
 Backend parse_backend(const std::string& value) {
-    for (const auto backend : {Backend::Sequential, Backend::OpenMP, Backend::Mpi}) {
+    for (const auto backend : {Backend::Sequential, Backend::OpenMP, Backend::Mpi, Backend::Cuda}) {
         if (value == backend_name(backend)) {
             return backend;
         }
     }
-    throw std::invalid_argument("backend must be sequential, openmp, or mpi");
+    throw std::invalid_argument("backend must be sequential, openmp, mpi, or cuda");
 }
 
 RunConfig config_from_json(const Json::Value& root) {
@@ -119,6 +119,9 @@ RunConfig config_from_json(const Json::Value& root) {
                                "backend", "num_threads", "artifacts"};
     if (root.isMember("data_csv")) {
         keys.insert("data_csv");
+    }
+    if (root.isMember("cuda_block_size")) {
+        keys.insert("cuda_block_size");
     }
     require_exact_keys(root, keys, "config");
     const auto& early = root["early_stopping"];
@@ -131,6 +134,13 @@ RunConfig config_from_json(const Json::Value& root) {
     RunConfig config;
     if (root.isMember("data_csv")) {
         config.data_csv = read_string(root["data_csv"], "data_csv");
+    }
+    if (root.isMember("cuda_block_size")) {
+        const auto size = read_size(root["cuda_block_size"], "cuda_block_size");
+        if (size > 1024) {
+            throw std::invalid_argument("cuda_block_size must be at most 1024");
+        }
+        config.cuda_block_size = static_cast<int>(size);
     }
     config.seed = read_u64(root["seed"], "seed");
     config.n_samples = read_size(root["n_samples"], "n_samples");
@@ -164,6 +174,7 @@ Json::Value config_to_json(const RunConfig& config) {
     validate_config(config);
     Json::Value root(Json::objectValue);
     root["data_csv"] = config.data_csv;
+    root["cuda_block_size"] = config.cuda_block_size;
     root["seed"] = Json::UInt64(config.seed);
     root["n_samples"] = Json::UInt64(config.n_samples);
     root["n_features"] = Json::UInt64(config.n_features);
@@ -372,6 +383,12 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
             options.config.validation_accuracy_threshold = parse_double(require_value(args, index), flag);
         } else if (flag == "--backend") {
             options.config.backend = parse_backend(require_value(args, index));
+        } else if (flag == "--cuda-block-size") {
+            const auto size = parse_size(require_value(args, index), flag);
+            if (size > 1024) {
+                throw std::invalid_argument("--cuda-block-size must be at most 1024");
+            }
+            options.config.cuda_block_size = static_cast<int>(size);
         } else if (flag == "--threads") {
             const auto value = parse_size(require_value(args, index), flag);
             if (value > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
@@ -408,7 +425,7 @@ std::string cli_help() {
            "  --seed N --n-samples N --n-features N\n"
            "  --data-csv FILE\n"
            "  --learning-rate X --batch-size N --epochs N\n"
-           "  --backend sequential|openmp|mpi --threads N\n"
+           "  --backend sequential|openmp|mpi|cuda --threads N --cuda-block-size N\n"
            "  --validation-accuracy-threshold X\n"
            "  --early-stopping|--no-early-stopping --patience N\n"
            "  --best-model FILE --last-model FILE\n"

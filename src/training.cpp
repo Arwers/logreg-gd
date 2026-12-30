@@ -68,8 +68,14 @@ std::string backend_name(Backend backend) {
         return "openmp";
     case Backend::Mpi:
         return "mpi";
+    case Backend::Cuda:
+        return "cuda";
     }
     throw std::invalid_argument("unsupported training backend");
+}
+
+bool valid_cuda_block_size(int threads) {
+    return threads >= 32 && threads <= 1024 && (threads & (threads - 1)) == 0;
 }
 
 void validate_config(const RunConfig& config) {
@@ -90,6 +96,9 @@ void validate_config(const RunConfig& config) {
     }
     if (config.num_threads <= 0) {
         throw std::invalid_argument("thread count must be positive");
+    }
+    if (!valid_cuda_block_size(config.cuda_block_size)) {
+        throw std::invalid_argument("CUDA block size must be a power of two in [32, 1024]");
     }
     if (config.best_model_json.empty() || config.last_model_json.empty() ||
         config.history_csv.empty() || config.measurements_csv.empty()) {
