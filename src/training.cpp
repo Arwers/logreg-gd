@@ -40,27 +40,25 @@ void validate_dataset(const Dataset& dataset, const char* name) {
     }
 }
 
-double evaluate(const Dataset& dataset, const Model& model, double& accuracy) {
-    double loss = 0.0;
-    std::size_t correct = 0;
+double elapsed_seconds(Clock::time_point start, Clock::time_point finish) {
+    return std::chrono::duration<double>(finish - start).count();
+}
+
+} // namespace
+
+EvaluationTotals evaluate_totals(const Dataset& dataset, const Model& model) {
+    EvaluationTotals totals;
     for (std::size_t sample = 0; sample < dataset.n_samples; ++sample) {
         double logit = model.bias;
         for (std::size_t feature = 0; feature < dataset.n_features; ++feature) {
             logit += model.weights[feature] * dataset.feature(sample, feature);
         }
         const auto label = dataset.labels[sample];
-        loss += binary_cross_entropy_from_logit(logit, label);
-        correct += (sigmoid(logit) >= 0.5 ? 1U : 0U) == label ? 1U : 0U;
+        totals.loss += binary_cross_entropy_from_logit(logit, label);
+        totals.correct += (sigmoid(logit) >= 0.5 ? 1U : 0U) == label ? 1U : 0U;
     }
-    accuracy = static_cast<double>(correct) / static_cast<double>(dataset.n_samples);
-    return loss / static_cast<double>(dataset.n_samples);
+    return totals;
 }
-
-double elapsed_seconds(Clock::time_point start, Clock::time_point finish) {
-    return std::chrono::duration<double>(finish - start).count();
-}
-
-} // namespace
 
 std::string backend_name(Backend backend) {
     switch (backend) {
@@ -68,6 +66,8 @@ std::string backend_name(Backend backend) {
         return "sequential";
     case Backend::OpenMP:
         return "openmp";
+    case Backend::Mpi:
+        return "mpi";
     }
     throw std::invalid_argument("unsupported training backend");
 }
@@ -113,8 +113,35 @@ TrainingResult run_training(const Dataset& train,
     }
 
     Model model{std::vector<double>(train.n_features, 0.0), 0.0};
+    TrainingSteps steps;
+    steps.train_batch = [&](const auto& indices) {
+        const auto start = Clock::now();
+        const auto gradient = compute_gradient(train, indices, model);
+        const double seconds = elapsed_seconds(start, Clock::now());
+        if (gradient.batch_size != indices.size()) {
+            throw std::invalid_argument("gradient computer returned a mismatched batch size");
+        }
+        apply_sgd(model, gradient, config.learning_rate);
+        return BatchStepMetrics{gradient.mean_loss, seconds};
+    };
+    steps.evaluate = [&] {
+        const auto totals = evaluate_totals(validation, model);
+        const auto count = static_cast<double>(validation.n_samples);
+        return ValidationMetrics{totals.loss / count, static_cast<double>(totals.correct) / count};
+    };
+    steps.snapshot = [&] { return model; };
+    return run_training_steps(train.n_samples, config, steps);
+}
+
+TrainingResult run_training_steps(std::size_t n_train,
+                                  const RunConfig& config,
+                                  const TrainingSteps& steps) {
+    validate_config(config);
+    if (n_train == 0 || !steps.train_batch || !steps.evaluate || !steps.snapshot) {
+        throw std::invalid_argument("non-empty training data and complete training steps required");
+    }
     TrainingResult result;
-    std::vector<std::size_t> order(train.n_samples);
+    std::vector<std::size_t> order(n_train);
     std::iota(order.begin(), order.end(), 0);
     std::mt19937_64 shuffle_engine(training_seed(config.seed));
     double best_accuracy = -1.0;
@@ -132,53 +159,51 @@ TrainingResult run_training(const Dataset& train,
             const std::vector<std::size_t> indices(
                 order.begin() + static_cast<std::ptrdiff_t>(start),
                 order.begin() + static_cast<std::ptrdiff_t>(end));
-            const auto core_start = Clock::now();
-            const BatchGradient gradient = compute_gradient(train, indices, model);
-            const auto core_end = Clock::now();
-            if (gradient.batch_size != indices.size()) {
-                throw std::invalid_argument("gradient computer returned a mismatched batch size");
-            }
-            core_seconds += elapsed_seconds(core_start, core_end);
-            weighted_train_loss += gradient.mean_loss * static_cast<double>(indices.size());
-            apply_sgd(model, gradient, config.learning_rate);
+            const auto batch = steps.train_batch(indices);
+            core_seconds += batch.core_seconds;
+            weighted_train_loss += batch.mean_loss * static_cast<double>(indices.size());
             start = end;
         }
 
-        double validation_accuracy = 0.0;
-        const double validation_loss = evaluate(validation, model, validation_accuracy);
-        const auto full_end = Clock::now();
-        const double full_epoch_seconds = elapsed_seconds(full_start, full_end);
-        cumulative_full_seconds += full_epoch_seconds;
-
-        const bool improved = validation_accuracy > best_accuracy;
+        const auto validation = steps.evaluate();
+        const bool improved = validation.accuracy > best_accuracy;
         if (improved) {
-            best_accuracy = validation_accuracy;
-            result.best_model = model;
+            best_accuracy = validation.accuracy;
+            result.best_model = steps.snapshot();
             result.best_epoch = epoch + 1;
             epochs_without_improvement = 0;
         } else {
             ++epochs_without_improvement;
         }
+        const bool should_stop = config.early_stopping_enabled &&
+                                 epochs_without_improvement >= config.patience;
+        if (should_stop || epoch + 1 == config.epochs) {
+            result.last_model = improved ? result.best_model : steps.snapshot();
+        }
+
+        double full_epoch_seconds = elapsed_seconds(full_start, Clock::now());
+        if (steps.synchronize_epoch_times) {
+            steps.synchronize_epoch_times(core_seconds, full_epoch_seconds);
+        }
+        cumulative_full_seconds += full_epoch_seconds;
 
         const bool quality_reached =
-            validation_accuracy >= config.validation_accuracy_threshold;
+            validation.accuracy >= config.validation_accuracy_threshold;
         if (quality_reached && !result.time_to_quality_seconds.has_value()) {
             result.time_to_quality_seconds = cumulative_full_seconds;
         }
 
         EpochMetrics metrics;
         metrics.epoch = epoch + 1;
-        metrics.train_loss = weighted_train_loss / static_cast<double>(train.n_samples);
-        metrics.validation_loss = validation_loss;
-        metrics.validation_accuracy = validation_accuracy;
+        metrics.train_loss = weighted_train_loss / static_cast<double>(n_train);
+        metrics.validation_loss = validation.loss;
+        metrics.validation_accuracy = validation.accuracy;
         metrics.core_seconds = core_seconds;
         metrics.full_epoch_seconds = full_epoch_seconds;
         metrics.cumulative_full_seconds = cumulative_full_seconds;
         metrics.quality_reached = quality_reached;
         result.history.push_back(metrics);
-        result.last_model = model;
-
-        if (config.early_stopping_enabled && epochs_without_improvement >= config.patience) {
+        if (should_stop) {
             result.stopped_early = epoch + 1 < config.epochs;
             break;
         }

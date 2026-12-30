@@ -32,3 +32,10 @@ Use `--data-csv FILE` (JSON field `data_csv`) to train on CSV data. The header i
 a decimal point, and labels must be `0` or `1`. Each class needs at least three
 records for the stratified train/validation/test split. CSV dimensions come from
 the file. The generator is used by default.
+
+Enable the optional MPI backend with `-DLOGREG_ENABLE_MPI=ON` at CMake configure
+time. Install an MPI runtime and C/C++ development headers (for example
+`libopenmpi-dev` and `openmpi-bin` on Debian/Ubuntu, or Microsoft MPI and its
+SDK on Windows). Run `mpiexec -n 4 build/logreg_train --backend mpi`. Rank zero
+loads the data and writes the artifacts. The measurement CSV uses `mpi-local`
+when all ranks report the same host name.

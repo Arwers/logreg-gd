@@ -103,6 +103,15 @@ std::string read_string(const Json::Value& value, const std::string& name) {
     return value.asString();
 }
 
+Backend parse_backend(const std::string& value) {
+    for (const auto backend : {Backend::Sequential, Backend::OpenMP, Backend::Mpi}) {
+        if (value == backend_name(backend)) {
+            return backend;
+        }
+    }
+    throw std::invalid_argument("backend must be sequential, openmp, or mpi");
+}
+
 RunConfig config_from_json(const Json::Value& root) {
     require_object(root, "config");
     std::set<std::string> keys{"seed", "n_samples", "n_features", "learning_rate", "batch_size",
@@ -137,14 +146,7 @@ RunConfig config_from_json(const Json::Value& root) {
     config.early_stopping_enabled = early["enabled"].asBool();
     config.patience = read_size(early["patience"], "early_stopping.patience");
 
-    const std::string backend = read_string(root["backend"], "backend");
-    if (backend == "sequential") {
-        config.backend = Backend::Sequential;
-    } else if (backend == "openmp") {
-        config.backend = Backend::OpenMP;
-    } else {
-        throw std::invalid_argument("backend must be 'sequential' or 'openmp'");
-    }
+    config.backend = parse_backend(read_string(root["backend"], "backend"));
     const auto threads = read_size(root["num_threads"], "num_threads");
     if (threads > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
         throw std::invalid_argument("num_threads is too large");
@@ -305,7 +307,9 @@ void write_run_artifacts(const RunConfig& config, const TrainingResult& result) 
     measurements.precision(17);
     bool wrote_time_to_quality = false;
     for (const auto& epoch : result.history) {
-        measurements << backend_name(config.backend) << ',' << config.seed << ',' << config.n_samples
+        measurements << (result.execution_scope.empty() ? backend_name(config.backend)
+                                                        : result.execution_scope)
+                     << ',' << config.seed << ',' << config.n_samples
                      << ',' << config.n_features << ',' << config.batch_size << ','
                      << config.learning_rate << ',' << epoch.epoch << ',' << epoch.core_seconds << ','
                      << epoch.full_epoch_seconds << ',' << epoch.cumulative_full_seconds << ',';
@@ -367,14 +371,7 @@ CliOptions parse_cli(const std::vector<std::string>& args) {
         } else if (flag == "--validation-accuracy-threshold") {
             options.config.validation_accuracy_threshold = parse_double(require_value(args, index), flag);
         } else if (flag == "--backend") {
-            const auto value = require_value(args, index);
-            if (value == "sequential") {
-                options.config.backend = Backend::Sequential;
-            } else if (value == "openmp") {
-                options.config.backend = Backend::OpenMP;
-            } else {
-                throw std::invalid_argument("--backend must be sequential or openmp");
-            }
+            options.config.backend = parse_backend(require_value(args, index));
         } else if (flag == "--threads") {
             const auto value = parse_size(require_value(args, index), flag);
             if (value > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
@@ -411,7 +408,7 @@ std::string cli_help() {
            "  --seed N --n-samples N --n-features N\n"
            "  --data-csv FILE\n"
            "  --learning-rate X --batch-size N --epochs N\n"
-           "  --backend sequential|openmp --threads N\n"
+           "  --backend sequential|openmp|mpi --threads N\n"
            "  --validation-accuracy-threshold X\n"
            "  --early-stopping|--no-early-stopping --patience N\n"
            "  --best-model FILE --last-model FILE\n"
