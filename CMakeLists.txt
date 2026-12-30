@@ -33,6 +33,15 @@ if(MINGW)
     target_link_options(logreg_train PRIVATE -municode)
 endif()
 
+option(LOGREG_ENABLE_MPI "Build the MPI training backend" OFF)
+if(LOGREG_ENABLE_MPI)
+    find_package(MPI REQUIRED COMPONENTS CXX)
+    add_library(logreg_mpi src/MPI/mpi.cpp)
+    target_link_libraries(logreg_mpi PUBLIC logreg_training MPI::MPI_CXX)
+    target_link_libraries(logreg_train PRIVATE logreg_mpi)
+    target_compile_definitions(logreg_train PRIVATE LOGREG_ENABLE_MPI)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(test_data tests/test_data.cpp)
@@ -54,4 +63,16 @@ if(BUILD_TESTING)
     add_executable(test_csv tests/test_csv.cpp)
     target_link_libraries(test_csv PRIVATE logreg_training)
     add_test(NAME req2_1_csv_contract COMMAND test_csv "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/csv")
+
+    if(LOGREG_ENABLE_MPI)
+        add_executable(test_mpi tests/test_mpi.cpp)
+        target_link_libraries(test_mpi PRIVATE logreg_mpi)
+        foreach(ranks IN ITEMS 1 2 4)
+            add_test(NAME req2_2_mpi_${ranks}_ranks
+                     COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} ${ranks}
+                             ${MPIEXEC_PREFLAGS} $<TARGET_FILE:test_mpi> ${MPIEXEC_POSTFLAGS})
+            set_tests_properties(req2_2_mpi_${ranks}_ranks PROPERTIES
+                                 LABELS mpi PROCESSORS ${ranks} TIMEOUT 60)
+        endforeach()
+    endif()
 endif()

@@ -1,27 +1,87 @@
 #include "logreg/config.hpp"
 #include "logreg/openmp.hpp"
 
+#ifdef LOGREG_ENABLE_MPI
+#include "logreg/mpi.hpp"
+#endif
+
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+namespace {
+
+void write_output(const logreg::RunConfig& config, const logreg::TrainingResult& result) {
+    logreg::write_run_artifacts(config, result);
+    std::cout << "Backend: " << (result.execution_scope.empty()
+        ? logreg::backend_name(config.backend) : result.execution_scope) << '\n';
+    if (result.mpi_ranks > 0) {
+        std::cout << "MPI ranks: " << result.mpi_ranks << '\n';
+    }
+    std::cout << "Epochs completed: " << result.history.size() << '\n'
+              << "Best validation accuracy: "
+              << result.history[result.best_epoch - 1].validation_accuracy << '\n';
+    if (result.time_to_quality_seconds.has_value()) {
+        std::cout << "Time to validation accuracy threshold: "
+                  << *result.time_to_quality_seconds << " s\n";
+    } else {
+        std::cout << "Validation accuracy threshold was not reached\n";
+    }
+}
+
+logreg::TrainingResult train_cpu(const logreg::PreparedSplits& splits,
+                                 const logreg::RunConfig& config) {
+    return logreg::run_training(splits.train, splits.validation, config,
+        [&](const auto& data, const auto& indices, const auto& model) {
+            if (config.backend == logreg::Backend::Sequential) {
+                return logreg::compute_batch_gradient(data, indices, model);
+            }
+            return logreg::compute_batch_gradient_openmp(data, indices, model, config.num_threads);
+        });
+}
+
+int run_mpi(logreg::RunConfig config) {
+#ifdef LOGREG_ENABLE_MPI
+    const logreg::MpiSession mpi;
+    try {
+        logreg::PreparedSplits splits;
+        mpi.root_action([&] { splits = logreg::load_run_splits(config); });
+        const bool root = mpi.rank() == 0;
+        const auto result = logreg::run_training_mpi(
+            root ? &splits.train : nullptr, root ? &splits.validation : nullptr, config, mpi);
+        mpi.root_action([&] { write_output(config, result); });
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "error (MPI rank " << mpi.rank() << "): " << error.what() << '\n';
+        mpi.abort(2);
+        return 2;
+    }
+#else
+    (void)config;
+    throw std::runtime_error("MPI backend unavailable; rebuild with -DLOGREG_ENABLE_MPI=ON");
+#endif
+}
+
+} // namespace
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t* argv[]) {
 #else
 int main(int argc, char* argv[]) {
 #endif
-    std::vector<std::string> arguments;
-    for (int index = 1; index < argc; ++index) {
-#ifdef _WIN32
-        arguments.push_back(std::filesystem::path(argv[index]).u8string());
-#else
-        arguments.emplace_back(argv[index]);
-#endif
-    }
-
     try {
+        std::vector<std::string> arguments;
+        for (int index = 1; index < argc; ++index) {
+#ifdef _WIN32
+            arguments.push_back(std::filesystem::path(argv[index]).u8string());
+#else
+            arguments.emplace_back(argv[index]);
+#endif
+        }
+
         auto options = logreg::parse_cli(arguments);
         if (options.show_help) {
             std::cout << logreg::cli_help();
@@ -32,35 +92,12 @@ int main(int argc, char* argv[]) {
             std::cout << "Wrote configuration to " << options.config_path << '\n';
             return 0;
         }
+        if (options.config.backend == logreg::Backend::Mpi) {
+            return run_mpi(options.config);
+        }
 
         const auto splits = logreg::load_run_splits(options.config);
-
-        logreg::GradientComputer gradient_computer;
-        if (options.config.backend == logreg::Backend::Sequential) {
-            gradient_computer = [](const auto& data, const auto& indices, const auto& model) {
-                return logreg::compute_batch_gradient(data, indices, model);
-            };
-        } else {
-            const int threads = options.config.num_threads;
-            gradient_computer = [threads](const auto& data, const auto& indices, const auto& model) {
-                return logreg::compute_batch_gradient_openmp(data, indices, model, threads);
-            };
-        }
-
-        const auto result = logreg::run_training(
-            splits.train, splits.validation, options.config, gradient_computer);
-        logreg::write_run_artifacts(options.config, result);
-
-        std::cout << "Backend: " << logreg::backend_name(options.config.backend) << '\n'
-                  << "Epochs completed: " << result.history.size() << '\n'
-                  << "Best validation accuracy: "
-                  << result.history[result.best_epoch - 1].validation_accuracy << '\n';
-        if (result.time_to_quality_seconds.has_value()) {
-            std::cout << "Time to validation accuracy threshold: "
-                      << *result.time_to_quality_seconds << " s\n";
-        } else {
-            std::cout << "Validation accuracy threshold was not reached\n";
-        }
+        write_output(options.config, train_cpu(splits, options.config));
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';

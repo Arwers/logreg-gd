@@ -13,7 +13,8 @@ namespace logreg {
 
 enum class Backend {
     Sequential,
-    OpenMP
+    OpenMP,
+    Mpi
 };
 
 struct RunConfig {
@@ -53,7 +54,37 @@ struct TrainingResult {
     std::vector<EpochMetrics> history;
     std::optional<double> time_to_quality_seconds;
     bool stopped_early = false;
+    std::string execution_scope;
+    int mpi_ranks = 0;
 };
+
+struct BatchStepMetrics {
+    double mean_loss;
+    double core_seconds;
+};
+
+struct EvaluationTotals {
+    double loss = 0.0;
+    std::size_t correct = 0;
+};
+
+struct ValidationMetrics {
+    double loss;
+    double accuracy;
+};
+
+// A step applies one update; a snapshot transfers parameters only when requested.
+struct TrainingSteps {
+    std::function<BatchStepMetrics(const std::vector<std::size_t>&)> train_batch;
+    std::function<ValidationMetrics()> evaluate;
+    std::function<Model()> snapshot;
+    std::function<void(double&, double&)> synchronize_epoch_times;
+};
+
+EvaluationTotals evaluate_totals(const Dataset& dataset, const Model& model);
+TrainingResult run_training_steps(std::size_t n_train,
+                                  const RunConfig& config,
+                                  const TrainingSteps& steps);
 
 using GradientComputer = std::function<BatchGradient(
     const Dataset&, const std::vector<std::size_t>&, const Model&)>;
